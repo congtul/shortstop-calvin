@@ -81,4 +81,4 @@ and are subject to their own licenses
 ## License
 
 MIT ([`LICENSE`](LICENSE)) for the ShortStop code and the frozen scenes; the
-released data archives (release v1.0) are CC BY 4.0.
+released data archives (releases v1.0 and v1.1) are CC BY 4.0.

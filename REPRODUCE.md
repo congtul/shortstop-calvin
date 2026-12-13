@@ -23,6 +23,12 @@ Attached to the release [v1.0](https://github.com/congtul/shortstop-calvin/relea
 | `shortstop_calvin_reference_rollouts.zip` | 92 MB | obstacle-free unshielded rollouts the scene builder samples from (level 3 only) |
 | `shortstop_calvin_superseded_v1.zip` | 3.4 MB | the first final run, superseded after the theory audit; for the record |
 
+Release [v1.1](https://github.com/congtul/shortstop-calvin/releases/tag/v1.1) adds one archive and leaves the three above unchanged:
+
+| Archive | Contents |
+|---|---|
+| `shortstop_calvin_supplement_v1.1.zip` | the joint-hold drift run over 360 steps (60 holds, 2026-12-13) and the output of `analyze_calvin_review.py` |
+
 Unzip in the repository root; the archives create `outputs/...`. Each one
 carries a SHA-256 manifest of its files:
 
@@ -45,6 +51,19 @@ python scripts/analyze_calvin_extra.py   # Tables 2 (ablation), 3 (delay), horiz
 python scripts/analyze_calvin_k_probe.py # K probe on the 40 val scenes (Sect. 5)
 python docs/paper/shortstop/figures/make_fig2.py   # Fig. 2 and the numbers quoted from it
 ```
+
+Added in v1.1, after the paper (needs SciPy as well, and the supplement archive):
+
+```bash
+unzip shortstop_calvin_supplement_v1.1.zip
+sha256sum -c --quiet outputs/shortstop_calvin_supplement_v1.1.sha256
+python scripts/analyze_calvin_review.py  # exact binomial intervals, intervals of paired differences, cluster
+                                         # bootstrap by initial state and task, escapes per step / decision /
+                                         # scene, stall lengths, hold drift, decision latency in control steps
+```
+
+The drift run itself (simulator and GPU, about 25 min):
+`PROBE_MODES=hold FREEZE_PROBE_STEPS=360 python scripts/calibrate_arm_model_error.py num_sequences=12`.
 
 `analyze_calvin_final.py` prints the main table recorded in
 [`docs/calvin/runs/2026-10-14_final_v2/README.md`](docs/calvin/runs/2026-10-14_final_v2/README.md)

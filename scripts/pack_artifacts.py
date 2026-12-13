@@ -14,8 +14,14 @@ README and a SHA-256 manifest of its files.
   the frozen scenes).
 - shortstop_calvin_superseded_v1.zip: the first final run and its tuning,
   superseded by v2 (docs/calvin/theory_audit.md); kept for the record.
+- shortstop_calvin_supplement_v1.1.zip (`--supplement` builds only this one):
+  the 60 x 360-step joint-hold drift run added in release v1.1 and the output
+  of scripts/analyze_calvin_review.py. The three archives above belong to
+  release v1.0 and are unchanged.
 """
 import hashlib
+import subprocess
+import sys
 import zipfile
 from pathlib import Path
 
@@ -71,6 +77,25 @@ freeze fallback) and its tuning. Superseded by v2 after the theory audit
 (docs/calvin/theory_audit.md); the paper reports v2 only. Kept for the record.
 """
 
+README_SUPPLEMENT = """ShortStop on CALVIN, release v1.1: supplement to the results of v1.0.
+
+Contents
+- outputs/calibrate_arm_model_error_runs/run_20261213_000056/: joint-hold drift,
+  60 holds of 360 steps, no obstacles (2026-12-13). Produced by
+    PROBE_MODES=hold FREEZE_PROBE_STEPS=360 \\
+      python scripts/calibrate_arm_model_error.py num_sequences=12
+- outputs/review/analyze_calvin_review.txt: output of the analysis below.
+
+Unzip in the root of the code repository at tag v1.1, next to
+shortstop_calvin_results.zip of release v1.0, then
+    python scripts/analyze_calvin_review.py   # NumPy and SciPy, no GPU
+It prints the exact binomial intervals, the intervals of the paired
+differences, the cluster bootstrap by initial state and by task, the tube
+escapes per step, decision and scene, the stall lengths, both hold-drift runs,
+the decision latency in control steps and the sample sizes behind the planned
+experiments.
+"""
+
 LICENSE = "\nLicense: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).\n"
 
 
@@ -107,7 +132,7 @@ def _content(src):
     return data
 
 
-def _write(name, readme, members, docs_dir="outputs"):
+def _write(name, readme, members, docs_dir="outputs", date=(2026, 10, 17)):
     """members: list of (source path, name in archive); the README and the
     manifest go to <docs_dir>/<archive name>.{README.txt,sha256}."""
     DIST.mkdir(exist_ok=True)
@@ -116,15 +141,27 @@ def _write(name, readme, members, docs_dir="outputs"):
         for src, arc in members:
             data = _content(src)
             manifest.append(f"{hashlib.sha256(data).hexdigest()}  {arc}")
-            z.writestr(zipfile.ZipInfo(arc, date_time=(2026, 10, 17, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
+            z.writestr(zipfile.ZipInfo(arc, date_time=(*date, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
         stem = f"{docs_dir}/{name[:-len('.zip')]}"
-        z.writestr(zipfile.ZipInfo(f"{stem}.README.txt", date_time=(2026, 10, 17, 0, 0, 0)), readme + LICENSE)
-        z.writestr(zipfile.ZipInfo(f"{stem}.sha256", date_time=(2026, 10, 17, 0, 0, 0)), "\n".join(manifest) + "\n")
+        z.writestr(zipfile.ZipInfo(f"{stem}.README.txt", date_time=(*date, 0, 0, 0)), readme + LICENSE)
+        z.writestr(zipfile.ZipInfo(f"{stem}.sha256", date_time=(*date, 0, 0, 0)), "\n".join(manifest) + "\n")
     size = (DIST / name).stat().st_size / 1e6
     print(f"{name}: {len(members)} files, {size:.1f} MB, sha256 {_sha256(DIST / name)}")
 
 
+def supplement():
+    run = OUT / "calibrate_arm_model_error_runs" / "run_20261213_000056"
+    report = OUT / "review" / "analyze_calvin_review.txt"
+    report.parent.mkdir(exist_ok=True)
+    report.write_text(subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "analyze_calvin_review.py")],
+                                     check=True, capture_output=True, text=True).stdout)
+    _write("shortstop_calvin_supplement_v1.1.zip", README_SUPPLEMENT,
+           [(p, str(p.relative_to(REPO_ROOT))) for p in sorted(run.iterdir()) + [report]], date=(2026, 12, 13))
+
+
 def main():
+    if "--supplement" in sys.argv[1:]:
+        return supplement()
     rel = lambda p: str(p.relative_to(REPO_ROOT))  # noqa: E731
     results = [(p, rel(p)) for p in _run_files(OUT / "calvin_final", RUN_PREFIXES)]
     results += [(p, rel(p)) for p in _run_files(OUT / "calvin_probe_local_cluster", VAL_PREFIXES)]

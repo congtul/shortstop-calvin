@@ -75,7 +75,9 @@ def _residual_percentiles(residuals):
 
 
 FREEZE_PROBE_STEPS = int(os.environ.get("FREEZE_PROBE_STEPS", 8))
-PROBE_MODES = ("freeze", "brake", "hold")
+# PROBE_MODES (env var): comma-separated subset to cycle. Each hold spends steps of the
+# rollout, so a long FREEZE_PROBE_STEPS reaches only the first mode of the cycle.
+PROBE_MODES = tuple(os.environ.get("PROBE_MODES", "freeze,brake,hold").split(","))
 MODELS = ("position", "pose")  # predictor: position columns only / position + orientation
 
 
